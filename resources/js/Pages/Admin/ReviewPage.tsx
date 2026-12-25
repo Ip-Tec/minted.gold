@@ -1,6 +1,6 @@
 // src/Pages/Admin/reviewsPage.tsx
 
-import { Link, Head, useForm } from "@inertiajs/react";
+import { Link, Head, useForm, router } from "@inertiajs/react";
 import { PageProps } from "@/types";
 import Authenticated from "@/Layouts/AuthenticatedLayout";
 import AdminLayout from "@/Layouts/Admin/AdminLayout";
@@ -31,37 +31,13 @@ export default function ReviewPage({ auth, reviews }: ReviewPageProps) {
 
     console.log({ reviews });
 
-    const handleAddReview = (newReview: Review) => {
-        post(route("admin.reviews.store"), {
-            data: {
-                name: newReview.comment,
-                image: newReview.rating,
-                isDeleted: newReview.isDeleted,
-            },
-            only: ["reviews"],
-            onSuccess: () => {
-                // Optionally show a success message or perform other actions
-            },
-            onError: () => {
-                // Handle errors
-            },
-        });
+    // ReviewForm already saved the review; just refresh the list.
+    const handleAddReview = (_newReview: Review) => {
+        router.reload({ only: ["reviews"] });
     };
 
-    const handleUpdateReview = (updatedReview: Review) => {
-        post(route("admin.reviews.update", updatedReview.id), {
-            data: {
-                name: updatedReview.comment,
-                image: updatedReview.rating,
-            },
-            only: ["reviews"],
-            onSuccess: () => {
-                // Optionally show a success message or perform other actions
-            },
-            onError: () => {
-                // Handle errors
-            },
-        });
+    const handleUpdateReview = (_updatedReview: Review) => {
+        router.reload({ only: ["reviews"] });
     };
 
     const handleDeleteReview = (reviewId: number) => {

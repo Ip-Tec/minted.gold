@@ -2,121 +2,78 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Inertia\Inertia;
+use App\Http\Controllers\Controller;
 use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\Controller;
-use App\Http\Controllers\Admin\Category;
+use Inertia\Inertia;
 
 class AdminReviewController extends Controller
 {
-    // Define a constant for the page name
-    private const PAGENAME = 'Admin/ReviewPage';
+    private const PAGE = 'Admin/ReviewPage';
 
-    // Method to display the index page with paginated reviews
     public function index()
     {
-        // Load reviews with related product
-        $reviews = Review::with('product')->paginate(50);
-        $categories = \App\Models\Category::all();
-
-        // Map reviews to include product name
-        $reviews->through(function ($review) {
-            $review->product_id = $review->product->name;
-            return $review;
-        });
-
-        return Inertia::render(self::PAGENAME, [
-            'canLogin' => \Illuminate\Support\Facades\Route::has('admin.login'),
-            'canRegister' => \Illuminate\Support\Facades\Route::has('admin.register'),
-            'reviews' => $reviews,
-            'categories' => $categories,
+        return Inertia::render(self::PAGE, [
+            'reviews' => $this->paginatedReviews(),
         ]);
     }
-
 
     public function store(Request $request)
     {
-        $request->validate([
-            'user_id' => 'required|exists:users,id',
+        $validated = $request->validate([
+            'user_id' => 'nullable|exists:users,id',
             'product_id' => 'required|exists:products,id',
             'rating' => 'required|integer|min:1|max:5',
-            'comment' => 'required|string',
+            'comment' => 'required|string|max:2000',
         ]);
 
-        $review = Review::create($request->all());
-        return response()->json($review, 201);
+        $review = Review::create([
+            ...$validated,
+            'user_id' => $validated['user_id'] ?? Auth::id(),
+        ]);
+
+        return Inertia::render(self::PAGE, [
+            'reviews' => $this->paginatedReviews(),
+            'review' => $review->load('product:id,name', 'user:id,name'),
+            'success' => 'Review added.',
+        ]);
     }
 
-
-    public function show($id)
+    public function show(Review $review)
     {
-        $review = Review::findOrFail($id);
-        return response()->json($review);
+        return response()->json($review->load('product:id,name', 'user:id,name'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\Category $categoryId
-     * @return \Inertia\Response
-     */
-    public function update(Request $request, $id)
+    public function update(Request $request, Review $review)
     {
-        $review = Review::findOrFail($id);
-
-        $request->validate([
+        $validated = $request->validate([
             'rating' => 'sometimes|integer|min:1|max:5',
-            'comment' => 'sometimes|string',
+            'comment' => 'sometimes|string|max:2000',
+            'isDeleted' => 'sometimes|boolean',
         ]);
-        try {
-            $review->update($request->all());
-            $message = 'Review deleted successfully.';
-        } catch (\Exception $e) {
-            $message = 'An error occurred while trying to update the review.';
-        }
 
+        $review->update($validated);
 
-        // Return success response
-        return Inertia::render(self::PAGENAME, [
-            'reviews' => $review,
-            'message' => $message
+        return Inertia::render(self::PAGE, [
+            'reviews' => $this->paginatedReviews(),
+            'review' => $review->load('product:id,name', 'user:id,name'),
+            'success' => 'Review updated.',
         ]);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     * @param \App\Models\Review $id
-     * @return \Inertia\Response
-     */
-    public function destroy($id)
+    public function destroy(Review $review)
     {
-        // First check if the authenticated user is an admin
-        if (Auth::user()->is_admin) {
-            return Inertia::render('Auth/Login', [
-                'error' => 'Unauthorized access. Admins only.',
-            ]);
-        }
+        $review->delete();
 
-        // Find the review by ID
-        $review = Review::findOrFail($id);
-
-
-        // Try to delete the review
-        try {
-            $review->delete();
-            $message = 'Review deleted successfully.';
-        } catch (\Exception $e) {
-            $message = 'An error occurred while trying to delete the review.';
-        }
-
-        // Fetch updated review list
-        $review = Review::all();
-        // Return the response
-        return Inertia::render('Admin/ReviewPage', [
-            'review' => $review,
-            'message' => $message
+        return Inertia::render(self::PAGE, [
+            'reviews' => $this->paginatedReviews(),
+            'message' => 'Review deleted successfully.',
         ]);
+    }
+
+    private function paginatedReviews()
+    {
+        return Review::with('product:id,name', 'user:id,name')->latest()->paginate(50);
     }
 }

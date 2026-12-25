@@ -3,82 +3,46 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Models\Product;
 use Illuminate\Http\Request;
-use App\Mail\OrderConfirmation;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 
+/**
+ * Shoppers' own orders. Orders are created by the checkout (PaymentController)
+ * and their status is changed by admins; shoppers can only cancel an order
+ * that hasn't been paid yet.
+ */
 class OrderController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $orders = Order::where('user_id', Auth::user()->id)->get();
-        return back()->with('orders', $orders);
-    }
-
-    public function store(Request $request)
-    {
-        $order = Order::create([
-            'user_id' => Auth::user()->id,
-            'status' => Order::STATUS_ONGOING,
-            'total_amount' => $request->total_amount,
-            'order_date' => now(),
-        ]);
-
-        foreach ($request->products as $product) {
-            $order->items()->create([
-                'product_id' => $product['id'],
-                'quantity' => $product['quantity'],
-                'price' => $product['price'],
-            ]);
+        if ($request->wantsJson()) {
+            return Order::with('items.product')->where('user_id', Auth::id())->latest()->get();
         }
 
-        // Fetch related products
-        $firstProduct = $order->items->first()->product;
-        $relatedProducts = Product::where('category_id', $firstProduct->category_id)
-            ->where('id', '!=', $firstProduct->id)
-            ->limit(3)
-            ->get();
-
-        // Send confirmation email
-        Mail::to(Auth::user()->email)->send(new OrderConfirmation($order, $relatedProducts));
-
-        return back()->with(['message' => 'Order successfully placed.', 'order' => $order]);
+        return redirect('/dashboard?q=orders');
     }
 
-    public function processPayment(Request $request)
+    public function show(Request $request, int $id)
     {
-        // Logic to handle payment processing (e.g., Paystack) and order creation
+        $order = Order::with('items.product')->where('user_id', Auth::id())->findOrFail($id);
 
-        $order = Order::create([
-            'user_id' => Auth::id(),
-            'product_id' => $request->product_id,
-            'total_price' => $request->total_price,
-            'status' => 'paid',
-            // additional fields
-        ]);
+        if ($request->wantsJson()) {
+            return $order;
+        }
 
-        // Fetch related products for the email
-        $relatedProducts = Product::where('category_id', $order->product->category_id)
-            ->where('id', '!=', $order->product_id)
-            ->limit(3)
-            ->get();
-
-        // Send the order confirmation email
-        Mail::to(Auth::user()->email)->send(new OrderConfirmation($order, $relatedProducts));
-
-        // Return a response or redirect to a success page
-        return redirect()->route('order.success');
+        return redirect('/dashboard?q=orders')->with('order', $order);
     }
 
-    public function updateStatus(Request $request, $id)
+    public function cancel(int $id)
     {
-        $order = Order::where('user_id', Auth::user()->id)->findOrFail($id);
-        $order->update([
-            'status' => $request->status,
-        ]);
+        $order = Order::where('user_id', Auth::id())->findOrFail($id);
 
-        return redirect()->route('orders.show', $order->id);
+        if ($order->isPaid()) {
+            return back()->withErrors(['order' => 'This order has been paid. Please contact us to cancel it.']);
+        }
+
+        $order->update(['status' => Order::STATUS_CANCELED]);
+
+        return back()->with('success', 'Order cancelled.');
     }
 }

@@ -30,12 +30,12 @@ const ReviewForm: React.FC<ReviewFormProps> = ({
 
         if (isEditing) {
             post(
-                route("admin.products.update", { product: initialValues.id }),
+                route("admin.reviews.update", initialValues.id),
                 {
                     preserveScroll: true,
                     preserveState: true,
                     forceFormData: true,
-                    only: ["product", "success"],
+                    only: ["reviews", "review", "success"],
                     onSuccess: (page: any) => {
                         console.log({ page });
                         onSubmit(page.props.review as Review);
@@ -48,12 +48,12 @@ const ReviewForm: React.FC<ReviewFormProps> = ({
                 }
             );
         } else {
-            // Create product
-            post(route("admin.products.store"), {
+            // Create review
+            post(route("admin.reviews.store"), {
                 preserveScroll: true,
                 preserveState: true,
                 forceFormData: true, // Ensure FormData is used
-                only: ["product", "success"],
+                only: ["reviews", "review", "success"],
                 onSuccess: (page) => {
                     console.log({ page });
                     onSubmit(page.props.review as Review);

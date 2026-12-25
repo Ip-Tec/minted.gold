@@ -5,6 +5,7 @@ import RelatedProducts from "@/Components/User/RelatedProducts";
 import Header from "@/Components/User/Header";
 import { ToastProvider } from "@/Context/ToastContext";
 import { CartProvider } from "@/Context/CartContext";
+import ProductReviews, { ProductReview } from "@/Components/User/ProductReviews";
 
 interface ProductImage {
     id: number;
@@ -29,6 +30,7 @@ interface ViewPageProps {
     relatedProducts: Product[];
     wishlist: number[];
     CartItems: any[]; // Adjust type as per your cart item structure
+    reviews?: ProductReview[];
 }
 
 const ViewPage: React.FC<ViewPageProps> = ({
@@ -36,17 +38,24 @@ const ViewPage: React.FC<ViewPageProps> = ({
     relatedProducts,
     wishlist,
     CartItems,
+    reviews = [],
 }) => {
-    const categories = [];
-    const imageArray = JSON.parse(product.images);
+    // images comes from the server as a JSON string of URLs.
+    let imageArray: string[] = [];
+    try {
+        const parsed = Array.isArray(product.images)
+            ? product.images
+            : JSON.parse(product.images || "[]");
+        imageArray = Array.isArray(parsed) ? parsed : [];
+    } catch {
+        imageArray = [];
+    }
     const transformedImages: ProductImage[] = imageArray.map(
         (url: string, index: number) => ({
             id: index,
             src: url,
         })
     );
-
-    console.log({ product, relatedProducts, wishlist, CartItems });
 
     return (
         <>
@@ -69,6 +78,7 @@ const ViewPage: React.FC<ViewPageProps> = ({
                                 rating={product.rating}
                             />
                         </div>
+                        <ProductReviews productId={product.id} reviews={reviews} />
                         <div className="mt-6">
                             <RelatedProducts
                                 products={relatedProducts}

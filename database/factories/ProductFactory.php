@@ -33,10 +33,11 @@ class ProductFactory extends Factory
                 return Str::slug($attributes['name'] . '-' . Str::random(6));
             },
             'main_image' => $this->faker->imageUrl(640, 480, 'products', true),
-            'images' => json_encode([
+            'images' => [
                 $this->faker->imageUrl(640, 480, 'products', true),
                 $this->faker->imageUrl(640, 480, 'products', true),
-            ]),
+            ],
+            'features' => [$this->faker->sentence(4), $this->faker->sentence(4)],
         ];
     }
 }

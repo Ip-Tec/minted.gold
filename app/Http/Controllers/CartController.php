@@ -6,7 +6,6 @@ use App\Models\Cart;
 use Inertia\Inertia;
 use App\Models\Product;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Resources\CartResource;
 
@@ -27,16 +26,16 @@ class CartController extends Controller
     {
         $request->validate([
             'product_slug' => 'required|string|exists:products,slug',
-            'quantity' => 'required|integer|min:1',
+            'quantity' => 'required|integer|min:1|max:100',
         ]);
 
         $product = Product::where('slug', $request->product_slug)->first();
         $user = Auth::user();
 
-        $cartItem = Cart::updateOrCreate(
-            ['user_id' => $user->id, 'product_id' => $product->id],
-            ['quantity' => DB::raw('quantity + ' . $request->quantity)]
-        );
+        // Add to the quantity already in the cart, or start a new line.
+        $cartItem = Cart::firstOrNew(['user_id' => $user->id, 'product_id' => $product->id]);
+        $cartItem->quantity = (int) $cartItem->quantity + (int) $request->quantity;
+        $cartItem->save();
 
         return back()->with([
             'CartItems' => CartResource::collection(Cart::where('user_id', $user->id)->get()),
@@ -49,7 +48,7 @@ class CartController extends Controller
     {
         // dd($request, $id);
         $request->validate([
-            'quantity' => 'required|integer|min:0',
+            'quantity' => 'required|integer|min:0|max:100',
         ]);
 
         $cart = Cart::where('user_id', Auth::id())->findOrFail($id);

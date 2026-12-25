@@ -2,191 +2,184 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Inertia\Inertia;
-use App\Models\Product;
-use Illuminate\Support\Str;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Validation\Rules\File;
-use Illuminate\Support\Facades\Auth;
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\File;
+use Inertia\Inertia;
 
 class ProductController extends Controller
 {
-    // Display a listing of the products
+    /** Max image size in kilobytes (12 MB). */
+    private const MAX_IMAGE_KB = 12 * 1024;
+
     public function index()
     {
-        // Get all products with their category relation, ordered from newest to oldest
-        $products = Product::with('category')->orderBy('created_at', 'desc')->get()->map(function ($product) {
-            $product->main_image = $product->main_image
-                ? asset('storage/' . $product->main_image)
-                : null;
-            return $product;
-        });
+        $products = Product::with('category')->latest()->get();
 
-        // dd($products);
-        return Inertia::render('Admin/Product', ["products" => $products]);
+        return Inertia::render('Admin/Product', ['products' => $products]);
     }
 
-    // Store a newly created product
     public function store(Request $request)
     {
-        // Validate the request data
-        try {
-            $validatedData = $request->validate([
-                'name' => 'required|string|max:255',
-                'description' => 'required|nullable|string',
-                'category_id' => 'required|exists:categories,id',
-                'price' => 'required|numeric',
-                'slang_price' => 'required|nullable|numeric',
-                'main_image' => [
-                    'required',
-                    'nullable',
-                    File::image()
-                        ->max(12 * 12024),
-                ], // Main image validation
-                'images' => 'nullable|array',              // Validate array of images
-                'images.*' => 'image|max:12048',            // Validate each image in the array
-                'rating' => 'required|nullable|numeric|between:1,5',
-                'features' => 'nullable|array',
-            ]);
-
-            // Handle file uploads and other logic here
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            // dd($e->errors());
-            return back()->withErrors($e->errors());
-        }
-        // dd($validatedData);
-        // Generate slug from the product name
-        $slug = Str::slug($validatedData['name']);
-
-        // Process the main image upload if necessary
-        $mainImagePath = null;
-        if ($request->hasFile('main_image')) {
-            $mainImageFileName = $slug . '_' . uniqid() . '_main_image.' . $request->file('main_image')->getClientOriginalExtension();
-            $mainImagePath = $request->file('main_image')->storeAs('products', $mainImageFileName, 'public');
-        }
-
-        // Process additional images if provided
-        $imagePaths = [];
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $index => $image) {
-                $imageFileName = $slug . '_' . uniqid() . '_image_' . $index . '.' . $image->getClientOriginalExtension();
-                $imagePaths[] = $image->storeAs('products', $imageFileName, 'public');
-            }
-        }
-        // dd($validatedData, $slug, $mainImagePath, $imagePaths);
-        // Create the product with image paths
-        $product = Product::create([
-            'name' => $validatedData['name'],
-            'description' => $validatedData['description'] ?? '',
-            'category_id' => $validatedData['category_id'],
-            'price' => $validatedData['price'],
-            'slang_price' => $validatedData['slang_price'] ?? null,
-            'slug' => $slug,
-            'main_image' => $mainImagePath, // Save main image path in DB
-            'images' => json_encode($imagePaths), // Save images paths as JSON in DB
-            'rating' => $validatedData['rating'] ?? null,
-            'features' => json_encode($validatedData['features'] ?? []),
-        ]);
-
-        // dd($product);
-        return Inertia::render('Admin/Product', [
-            'product' => $product,
-            'success' => 'Product created successfully!',
-        ]);
-        // return back()->with(["product" => $product]); // Return success response
-    }
-
-
-
-
-    // Display the specified product
-    public function show($id)
-    {
-        $product = Product::with('category')->findOrFail($id);
-        return response()->json($product);
-    }
-
-    // Update the specified product
-    public function update(Request $request, $id)
-    {
-        $product = Product::findOrFail($id);
-
-        // Validate the request data
-        dd($request, $id);
-        $validatedData = $request->validate([
-            'name' => 'required|string|max:255',
+        $validated = $request->validate([
+            'name' => 'required|string|max:191',
             'description' => 'nullable|string',
             'category_id' => 'required|exists:categories,id',
-            'price' => 'required|numeric',
-            'slang_price' => 'nullable|numeric',
-            'main_image' => [
-                'nullable',
-                File::image()->max(12 * 12024),
-            ], // Main image validation
-            'images' => 'nullable|array',
-            'images.*' => 'image|max:12048',
+            'price' => 'required|numeric|min:0',
+            'slang_price' => 'nullable|numeric|min:0',
+            'main_image' => ['required', File::image()->max(self::MAX_IMAGE_KB)],
+            'images' => 'nullable|array|max:10',
+            'images.*' => ['image', 'max:' . self::MAX_IMAGE_KB],
             'rating' => 'nullable|numeric|between:1,5',
             'features' => 'nullable|array',
+            'features.*' => 'string|max:255',
         ]);
 
-        // Generate slug from the product name
-        $slug = Str::slug($validatedData['name']);
+        $slug = $this->uniqueSlug($validated['name']);
 
-        // Handle main image upload if a new main image is uploaded
-        $mainImagePath = $product->main_image; // Keep existing path by default
-        if ($request->hasFile('main_image')) {
-            $mainImageFileName = $slug . '_' . uniqid() . '_main_image.' . $request->file('main_image')->getClientOriginalExtension();
-            $mainImagePath = $request->file('main_image')->storeAs('products', $mainImageFileName, 'public');
-        }
-
-        // Handle additional images if provided
-        $imagePaths = json_decode($product->images, true) ?? []; // Preserve existing images
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $index => $image) {
-                $imageFileName = $slug . '_' . uniqid() . '_image_' . $index . '.' . $image->getClientOriginalExtension();
-                $imagePaths[] = $image->storeAs('products', $imageFileName, 'public');
-            }
-        }
-
-        // Update the product with new data
-        $product->update([
-            'name' => $validatedData['name'],
-            'description' => $validatedData['description'] ?? $product->description,
-            'category_id' => $validatedData['category_id'],
-            'price' => $validatedData['price'],
-            'slang_price' => $validatedData['slang_price'] ?? $product->slang_price,
+        $product = Product::create([
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? '',
+            'category_id' => $validated['category_id'],
+            'price' => $validated['price'],
+            'slang_price' => $validated['slang_price'] ?? $validated['price'],
             'slug' => $slug,
-            'main_image' => $mainImagePath,
-            'images' => json_encode($imagePaths),
-            'rating' => $validatedData['rating'] ?? $product->rating,
-            'features' => $validatedData['features'] ? json_encode($validatedData['features']) : $product->features,
+            'main_image' => $this->storeImage($request->file('main_image'), $slug . '_main'),
+            'images' => $this->storeImages($request->file('images', []), $slug),
+            'rating' => $validated['rating'] ?? 3.2,
+            'features' => $validated['features'] ?? [],
         ]);
 
         return Inertia::render('Admin/Product', [
-            'product' => $product,
+            'products' => Product::with('category')->latest()->get(),
+            'product' => $product->load('category'),
+            'success' => 'Product created successfully!',
+        ]);
+    }
+
+    public function show(Product $product)
+    {
+        return response()->json($product->load('category'));
+    }
+
+    public function update(Request $request, Product $product)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:191',
+            'description' => 'nullable|string',
+            'category_id' => 'required|exists:categories,id',
+            'price' => 'required|numeric|min:0',
+            'slang_price' => 'nullable|numeric|min:0',
+            'main_image' => ['nullable'],
+            'images' => 'nullable|array|max:10',
+            'images.*' => ['nullable'],
+            'rating' => 'nullable|numeric|between:1,5',
+            'features' => 'nullable|array',
+            'features.*' => 'string|max:255',
+        ]);
+
+        // The edit form sends back the old image URL as text when the image
+        // isn't changed, so only validate real uploads as images.
+        if ($request->hasFile('main_image')) {
+            $request->validate(['main_image' => [File::image()->max(self::MAX_IMAGE_KB)]]);
+        }
+        $newImages = array_filter($request->file('images', []), fn ($f) => $f instanceof UploadedFile);
+        if ($newImages) {
+            foreach ($newImages as $file) {
+                validator(['file' => $file], ['file' => ['image', 'max:' . self::MAX_IMAGE_KB]])->validate();
+            }
+        }
+
+        $slug = $product->name === $validated['name']
+            ? $product->slug
+            : $this->uniqueSlug($validated['name'], $product->id);
+
+        $mainImagePath = $product->getRawOriginal('main_image');
+        if ($request->hasFile('main_image')) {
+            $this->deleteStoredImage($mainImagePath);
+            $mainImagePath = $this->storeImage($request->file('main_image'), $slug . '_main');
+        }
+
+        $imagePaths = array_merge($product->storedImagePaths(), $this->storeImages($newImages, $slug));
+
+        $product->update([
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? $product->description,
+            'category_id' => $validated['category_id'],
+            'price' => $validated['price'],
+            'slang_price' => $validated['slang_price'] ?? $product->slang_price,
+            'slug' => $slug,
+            'main_image' => $mainImagePath,
+            'images' => $imagePaths,
+            'rating' => $validated['rating'] ?? $product->rating,
+            'features' => array_key_exists('features', $validated) ? ($validated['features'] ?? []) : $product->features,
+        ]);
+
+        return Inertia::render('Admin/Product', [
+            'products' => Product::with('category')->latest()->get(),
+            'product' => $product->fresh('category'),
             'success' => 'Product updated successfully!',
         ]);
     }
 
-
-    // Remove the specified product
-    public function destroy($id)
+    public function destroy(Product $product)
     {
-        // First check if the authenticated user is an admin
-        if (Auth::user()->is_admin) {
-            return Inertia::render('Auth/Login', [
-                'error' => 'Unauthorized access. Admins only.',
-            ]);
+        $this->deleteStoredImage($product->getRawOriginal('main_image'));
+        foreach ($product->storedImagePaths() as $path) {
+            $this->deleteStoredImage($path);
         }
 
-        $product = Product::findOrFail($id);
         $product->delete();
 
         return Inertia::render('Admin/Product', [
+            'products' => Product::with('category')->latest()->get(),
             'product' => $product,
-            'success' => 'Product deleted successfully.'
+            'success' => 'Product deleted successfully.',
         ]);
+    }
+
+    private function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'product';
+        $slug = $base;
+        $i = 2;
+
+        while (Product::where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+            $slug = $base . '-' . $i++;
+        }
+
+        return $slug;
+    }
+
+    private function storeImage(UploadedFile $file, string $prefix): string
+    {
+        // Use the extension worked out from the file's contents, not the name the client sent.
+        $name = $prefix . '_' . uniqid() . '.' . ($file->guessExtension() ?: 'jpg');
+
+        return $file->storeAs('products', $name, 'public');
+    }
+
+    /** @param UploadedFile[] $files */
+    private function storeImages(array $files, string $slug): array
+    {
+        $paths = [];
+        foreach (array_values($files) as $index => $file) {
+            if ($file instanceof UploadedFile) {
+                $paths[] = $this->storeImage($file, $slug . '_' . $index);
+            }
+        }
+
+        return $paths;
+    }
+
+    private function deleteStoredImage(?string $path): void
+    {
+        if ($path && ! Str::startsWith($path, ['http://', 'https://'])) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

@@ -14,12 +14,11 @@ createServer((page) =>
         title: (title) => `${title} - ${appName}`,
         resolve: (name) => resolvePageComponent(`./Pages/${name}.tsx`, import.meta.glob('./Pages/**/*.tsx')),
         setup: ({ App, props }) => {
-            global.route<RouteName> = (name, params, absolute) =>
-                route(name, params as any, absolute, {
-                    // @ts-expect-error
-                    ...page.props.ziggy,
-                    // @ts-expect-error
-                    location: new URL(page.props.ziggy.location),
+            const ziggy = page.props.ziggy as any;
+            (global as any).route = (name: RouteName, params?: any, absolute?: boolean) =>
+                route(name, params, absolute, {
+                    ...ziggy,
+                    location: new URL(ziggy.location),
                 });
 
             return <App {...props} />;

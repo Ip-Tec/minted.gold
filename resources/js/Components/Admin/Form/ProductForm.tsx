@@ -25,8 +25,10 @@ const ProductForm: React.FC<ProductFormProps> = ({
         description: initialValues?.description || "",
         category_id: initialValues?.category_id || "",
         slang_price: initialValues?.slang_price || "",
-        main_image: initialValues?.main_image || null,
-        images: initialValues?.images ? initialValues?.images.split(",") : [],
+        // A File when a new image is picked; otherwise the current image URL.
+        main_image: (initialValues?.main_image || null) as File | string | null,
+        // New uploads only; existing images stay on the server.
+        images: [] as File[],
     });
     const { categories } = usePage<{ categories: Category[] }>().props;
     // console.log({ categories });
@@ -61,8 +63,8 @@ const ProductForm: React.FC<ProductFormProps> = ({
             updatedImages[index] = URL.createObjectURL(e.target.files[0]); // Preview image
             setImagePreviews(updatedImages);
 
-            const files = [...data.images]; // Get previous files (not URLs, but actual files)
-            files[index] = e.target.files[0]; // Add the new file as the actual file object
+            const files = [...data.images]; // New files picked in this form
+            files[index] = e.target.files[0];
             setData("images", files); // Store actual files, not URLs
         }
     };

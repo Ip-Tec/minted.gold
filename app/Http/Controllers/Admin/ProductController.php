@@ -37,6 +37,9 @@ class ProductController extends Controller
             'rating' => 'nullable|numeric|between:1,5',
             'features' => 'nullable|array',
             'features.*' => 'string|max:255',
+            'weight_grams' => 'nullable|numeric|min:0.001|max:100000',
+            'purity' => 'nullable|string|max:20',
+            'refiner' => 'nullable|string|max:100',
         ]);
 
         $slug = $this->uniqueSlug($validated['name']);
@@ -52,6 +55,9 @@ class ProductController extends Controller
             'images' => $this->storeImages($request->file('images', []), $slug),
             'rating' => $validated['rating'] ?? 3.2,
             'features' => $validated['features'] ?? [],
+            'weight_grams' => $validated['weight_grams'] ?? null,
+            'purity' => $validated['purity'] ?? null,
+            'refiner' => $validated['refiner'] ?? null,
         ]);
 
         return Inertia::render('Admin/Product', [
@@ -80,6 +86,9 @@ class ProductController extends Controller
             'rating' => 'nullable|numeric|between:1,5',
             'features' => 'nullable|array',
             'features.*' => 'string|max:255',
+            'weight_grams' => 'nullable|numeric|min:0.001|max:100000',
+            'purity' => 'nullable|string|max:20',
+            'refiner' => 'nullable|string|max:100',
         ]);
 
         // The edit form sends back the old image URL as text when the image
@@ -117,6 +126,9 @@ class ProductController extends Controller
             'images' => $imagePaths,
             'rating' => $validated['rating'] ?? $product->rating,
             'features' => array_key_exists('features', $validated) ? ($validated['features'] ?? []) : $product->features,
+            'weight_grams' => array_key_exists('weight_grams', $validated) ? $validated['weight_grams'] : $product->weight_grams,
+            'purity' => array_key_exists('purity', $validated) ? $validated['purity'] : $product->purity,
+            'refiner' => array_key_exists('refiner', $validated) ? $validated['refiner'] : $product->refiner,
         ]);
 
         return Inertia::render('Admin/Product', [

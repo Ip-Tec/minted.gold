@@ -22,12 +22,16 @@ class Product extends Model
         'images',
         'rating',
         'features',
+        'weight_grams',
+        'purity',
+        'refiner',
     ];
 
     protected $casts = [
         'price' => 'float',
         'slang_price' => 'float',
         'rating' => 'float',
+        'weight_grams' => 'float',
     ];
 
     /**
@@ -56,7 +60,8 @@ class Product extends Model
             return null;
         }
 
-        if (Str::startsWith($path, ['http://', 'https://', '//', '/storage/'])) {
+        // Full URLs and site paths such as /image/gold-bar.svg pass through.
+        if (Str::startsWith($path, ['http://', 'https://', '/'])) {
             return $path;
         }
 

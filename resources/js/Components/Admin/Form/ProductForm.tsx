@@ -25,6 +25,9 @@ const ProductForm: React.FC<ProductFormProps> = ({
         description: initialValues?.description || "",
         category_id: initialValues?.category_id || "",
         slang_price: initialValues?.slang_price || "",
+        weight_grams: initialValues?.weight_grams ?? "",
+        purity: initialValues?.purity ?? "999.9",
+        refiner: initialValues?.refiner ?? "",
         // A File when a new image is picked; otherwise the current image URL.
         main_image: (initialValues?.main_image || null) as File | string | null,
         // New uploads only; existing images stay on the server.
@@ -138,7 +141,59 @@ const ProductForm: React.FC<ProductFormProps> = ({
                 )}
             </div>
 
-            {/* Price and Slang Price */}
+            {/* Gold details */}
+            <div className="grid grid-cols-3 gap-4 mb-3">
+                <div className="mb-3">
+                    <label className="block text-sm font-medium mb-2">
+                        Weight (grams)
+                    </label>
+                    <input
+                        type="number"
+                        step="0.001"
+                        min="0"
+                        name="weight_grams"
+                        defaultValue={initialValues.weight_grams ?? ""}
+                        className="w-full p-2 border rounded text-black"
+                        onChange={(e) => setData("weight_grams", e.target.value)}
+                    />
+                    {errors.weight_grams && (
+                        <div className="text-red-500 text-sm mt-1">{errors.weight_grams}</div>
+                    )}
+                </div>
+                <div className="mb-3">
+                    <label className="block text-sm font-medium mb-2">
+                        Purity (fineness)
+                    </label>
+                    <input
+                        type="text"
+                        name="purity"
+                        placeholder="999.9"
+                        defaultValue={initialValues.purity ?? "999.9"}
+                        className="w-full p-2 border rounded text-black"
+                        onChange={(e) => setData("purity", e.target.value)}
+                    />
+                    {errors.purity && (
+                        <div className="text-red-500 text-sm mt-1">{errors.purity}</div>
+                    )}
+                </div>
+                <div className="mb-3">
+                    <label className="block text-sm font-medium mb-2">
+                        Refiner (optional)
+                    </label>
+                    <input
+                        type="text"
+                        name="refiner"
+                        defaultValue={initialValues.refiner ?? ""}
+                        className="w-full p-2 border rounded text-black"
+                        onChange={(e) => setData("refiner", e.target.value)}
+                    />
+                    {errors.refiner && (
+                        <div className="text-red-500 text-sm mt-1">{errors.refiner}</div>
+                    )}
+                </div>
+            </div>
+
+            {/* Price and old price */}
             <div className="grid grid-cols-3 gap-4 mb-3">
                 <div className="mb-3">
                     <label className="block text-sm font-medium mb-2">
@@ -160,7 +215,7 @@ const ProductForm: React.FC<ProductFormProps> = ({
                 </div>
                 <div className="mb-3">
                     <label className="block text-sm font-medium mb-2">
-                        Slang Price
+                        Old price (shown crossed out)
                     </label>
                     <input
                         type="number"

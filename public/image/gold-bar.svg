@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Gold bar">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f1f1f"/>
+      <stop offset="1" stop-color="#0a0a0a"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff2b0"/>
+      <stop offset="0.5" stop-color="#f2c94c"/>
+      <stop offset="1" stop-color="#c9971c"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9a72a"/>
+      <stop offset="1" stop-color="#8a6210"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b07f14"/>
+      <stop offset="1" stop-color="#6b4a08"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <ellipse cx="320" cy="350" rx="230" ry="28" fill="#000" opacity="0.5"/>
+  <polygon points="150,300 490,300 450,345 110,345" fill="url(#front)"/>
+  <polygon points="190,190 450,190 490,300 150,300" fill="url(#top)"/>
+  <polygon points="450,190 490,300 450,345 490,300" fill="url(#side)"/>
+  <polygon points="150,300 110,345 150,300 190,190" fill="#a3760f"/>
+  <text x="320" y="258" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-weight="bold" fill="#8a6210" opacity="0.85">FINE GOLD</text>
+</svg>

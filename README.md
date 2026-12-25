@@ -28,7 +28,7 @@ npm run build        # or `npm run dev` while developing
 php artisan serve
 ```
 
-Add demo data with `php artisan db:seed`.
+Add demo data with `php artisan db:seed`: three categories and ten gold bars (1 g to 1 kg), each with its own front and back picture from `public/image/bars` (original demo artwork; prices are placeholders).
 
 ### Admin access
 

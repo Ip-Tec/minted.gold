@@ -9,7 +9,8 @@ import { useState } from "react";
 import ReviewManagement from "@/Components/Admin/Review/ReviewManagement";
 
 interface ReviewPageProps extends PageProps {
-    reviews: Review[];
+    // Paginated list from the server ({ data, links, ... }).
+    reviews: React.ComponentProps<typeof ReviewManagement>["reviews"];
     // categories: Category[];
 }
 

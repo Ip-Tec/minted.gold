@@ -23,6 +23,9 @@ interface Product {
     images: string;
     rating: number;
     main_image: string;
+    weight_grams?: number | null;
+    purity?: string | null;
+    refiner?: string | null;
 }
 
 interface ViewPageProps {
@@ -76,6 +79,9 @@ const ViewPage: React.FC<ViewPageProps> = ({
                                 description={product.description}
                                 features={product.features}
                                 rating={product.rating}
+                                weight_grams={product.weight_grams}
+                                purity={product.purity}
+                                refiner={product.refiner}
                             />
                         </div>
                         <ProductReviews productId={product.id} reviews={reviews} />

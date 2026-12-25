@@ -19,7 +19,7 @@ class ReviewFactory extends Factory
     {
         return [
             'user_id' => \App\Models\User::factory(),
-            'product_id' => \App\Models\Product::factory(),
+            'product_id' => fn () => \App\Models\Product::inRandomOrder()->value('id') ?? \App\Models\Product::factory(),
             'rating' => $this->faker->numberBetween(1, 5),
             'comment' => $this->faker->sentence(),
             'isDeleted' => false,

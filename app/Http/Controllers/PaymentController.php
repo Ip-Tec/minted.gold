@@ -42,12 +42,12 @@ class PaymentController extends Controller
             'shipping_phone' => 'nullable|string|max:30',
         ]);
 
-        // Fall back to the address saved on the account.
+        // Fall back to the address saved on the account. Delivery is within Nigeria.
         $shipping = [
             'shipping_address' => $shipping['shipping_address'] ?? $user->address,
             'shipping_city' => $shipping['shipping_city'] ?? $user->city,
             'shipping_state' => $shipping['shipping_state'] ?? $user->state,
-            'shipping_country' => $shipping['shipping_country'] ?? $user->country,
+            'shipping_country' => 'Nigeria',
             'shipping_phone' => $shipping['shipping_phone'] ?? $user->phone_number,
         ];
 
@@ -56,6 +56,12 @@ class PaymentController extends Controller
 
         if ($cartItems->isEmpty()) {
             return back()->withErrors(['cart' => 'Your cart is empty.']);
+        }
+
+        $missing = collect(['shipping_address', 'shipping_city', 'shipping_state', 'shipping_phone'])
+            ->filter(fn ($field) => blank($shipping[$field]));
+        if ($missing->isNotEmpty()) {
+            return back()->withErrors(['shipping' => 'Please enter your delivery address, city, state and phone number.']);
         }
 
         if (! $this->paystack->isConfigured()) {

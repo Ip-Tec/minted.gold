@@ -22,7 +22,7 @@ class CategoryFactory extends Factory
         return [
             'name' => $this->faker->word,
             'description' => $this->faker->paragraph,
-            'image' => $this->faker->imageUrl(640, 480, 'categories', true),
+            'image' => null,
             'created_by' => User::factory(),
         ];
     }

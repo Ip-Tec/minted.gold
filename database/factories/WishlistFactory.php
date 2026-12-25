@@ -23,7 +23,7 @@ class WishlistFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'product_id' => Product::factory(),
+            'product_id' => fn () => Product::inRandomOrder()->value('id') ?? Product::factory(),
         ];
     }
 }

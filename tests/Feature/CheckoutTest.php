@@ -27,7 +27,12 @@ class CheckoutTest extends TestCase
 
     private function userWithCart(): array
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'address' => '12 Zik Avenue',
+            'city' => 'Awka',
+            'state' => 'Anambra',
+            'phone_number' => '08030000000',
+        ]);
         $a = Product::factory()->create(['price' => 1000]);
         $b = Product::factory()->create(['price' => 2500.50]);
         Cart::create(['user_id' => $user->id, 'product_id' => $a->id, 'quantity' => 2]);
@@ -150,6 +155,26 @@ class CheckoutTest extends TestCase
             'HTTP_X_PAYSTACK_SIGNATURE' => hash_hmac('sha512', $body, self::SECRET),
         ], $body)->assertOk();
         $this->assertNotNull($order->fresh()->paid_at);
+    }
+
+    public function test_checkout_needs_a_delivery_address(): void
+    {
+        [$user] = $this->userWithCart();
+        $user->update(['address' => null]);
+        $this->fakePaystack();
+
+        $this->actingAs($user)->post('/checkout')->assertSessionHasErrors('shipping');
+
+        $this->actingAs($user)->post('/checkout', [
+            'shipping_address' => '5 Ojuelegba Road',
+            'shipping_city' => 'Surulere',
+            'shipping_state' => 'Lagos',
+            'shipping_phone' => '08031111111',
+        ])->assertSessionHasNoErrors();
+
+        $order = Order::sole();
+        $this->assertSame('Lagos', $order->shipping_state);
+        $this->assertSame('Nigeria', $order->shipping_country);
     }
 
     public function test_empty_cart_or_missing_keys_do_not_create_orders(): void

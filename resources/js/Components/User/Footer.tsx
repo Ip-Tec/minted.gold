@@ -10,6 +10,10 @@ import {
     faInstagramSquare,
 } from "@fortawesome/free-brands-svg-icons";
 
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL as string | undefined;
+const SUPPORT_PHONE = import.meta.env.VITE_SUPPORT_PHONE as string | undefined;
+const SUPPORT_ADDRESS = import.meta.env.VITE_SUPPORT_ADDRESS as string | undefined;
+
 const Footer: React.FC = () => {
     return (
         <footer className="text-white w-full">
@@ -49,10 +53,9 @@ const Footer: React.FC = () => {
                 <div>
                     <h3 className="text-lg font-bold mb-4">About Us</h3>
                     <p className="text-gray-400">
-                        Oraimo is a leading provider of smart accessories and
-                        innovative solutions to enhance your digital lifestyle.
-                        Our mission is to bring high-quality, affordable
-                        products to our customers.
+                        Minted Gold sells gold bars online to buyers across Nigeria.
+                        Every bar is listed with its weight and purity, priced in
+                        naira, and delivered to your door.
                     </p>
                 </div>
                 <div>
@@ -131,15 +134,21 @@ const Footer: React.FC = () => {
                 </div>
                 <div>
                     <h3 className="text-lg font-bold mb-4">Contact Us</h3>
-                    <p className="text-gray-400 mb-2">
-                        123 Oraimo Street, Lagos, Nigeria
-                    </p>
-                    <p className="text-gray-400 mb-2">
-                        Email: support@oraimo.com
-                    </p>
-                    <p className="text-gray-400 mb-2">
-                        Phone: +234 123 456 7890
-                    </p>
+                    {/* Set VITE_SUPPORT_ADDRESS, VITE_SUPPORT_EMAIL and VITE_SUPPORT_PHONE in .env */}
+                    {SUPPORT_ADDRESS && (
+                        <p className="text-gray-400 mb-2">{SUPPORT_ADDRESS}</p>
+                    )}
+                    {SUPPORT_EMAIL && (
+                        <p className="text-gray-400 mb-2">
+                            Email:{" "}
+                            <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-white">
+                                {SUPPORT_EMAIL}
+                            </a>
+                        </p>
+                    )}
+                    {SUPPORT_PHONE && (
+                        <p className="text-gray-400 mb-2">Phone: {SUPPORT_PHONE}</p>
+                    )}
                     <div className="flex space-x-4 mt-4">
                         <a href="#" className="text-gray-400 hover:text-white">
                             <FontAwesomeIcon
@@ -176,7 +185,7 @@ const Footer: React.FC = () => {
             </div>
             <div className="bg-gray-700 text-center m-auto px-3 py-6">
                 <p className="text-gray-400">
-                    &copy; 2024 Oraimo. All rights reserved.
+                    &copy; {new Date().getFullYear()} Minted Gold. All rights reserved.
                 </p>
             </div>
         </footer>

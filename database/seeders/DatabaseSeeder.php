@@ -21,10 +21,9 @@ class DatabaseSeeder extends Seeder
         // ]);
         $this->call([
             AdminSeeder::class,
-            CartSeeder::class,
             CategorySeeder::class,
             ProductSeeder::class,
-            // UserSeeder::class,
+            CartSeeder::class,
             NewsletterSeeder::class,
             WishlistSeeder::class,
             OrderSeeder::class,

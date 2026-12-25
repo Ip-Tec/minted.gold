@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, ReactNode } from "react";
 import { CartItem, CartItems } from "@/types/types";
-import { useForm } from "@inertiajs/react";
+import { useForm, router } from "@inertiajs/react";
 import { useToast } from "@/Context/ToastContext";
 
 interface CartContextProps {
@@ -41,15 +41,13 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({
     const updateQuantity = (id: number, quantity: number) => {
         setCartItemsState((prevItems) =>
             prevItems.map((item) =>
-                item.product.id === id
+                item.id === id
                     ? { ...item, quantity: Math.max(1, quantity) }
                     : item
             )
         );
-        data.quantity = Math.max(1, quantity);
-
-        put(route("cart.updateQuantity", { id }), {
-            data: { quantity },
+        // id is the cart row id (item.id).
+        router.put(route("cart.updateQuantity", { id }), { quantity: Math.max(1, quantity) }, {
             preserveScroll: true,
             only: ["CartItems", "message"],
             onSuccess: (page) => {
@@ -73,10 +71,10 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({
 
     const removeItem = (id: number) => {
         setCartItemsState((prevItems) =>
-            prevItems.filter((item) => item.product.id !== id)
+            prevItems.filter((item) => item.id !== id)
         );
 
-        destroy(route("cart.remove", { id }), {
+        router.delete(route("cart.remove", { id }), {
             preserveScroll: true,
             only: ["CartItems", "message", "totalPrice"],
             onSuccess: (page) => {

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHeart } from "@fortawesome/free-solid-svg-icons";
-import { Link, usePage, useForm } from "@inertiajs/react";
+import { Link, usePage, useForm, router } from "@inertiajs/react";
 import ProductRating from "@/Components/User/ProductRating";
 import { MainProductListProps } from "@/types/types";
 import AddToCartButton from "./AddToCartButton";
@@ -62,8 +62,7 @@ const MainProductList: React.FC<MainProductListProps> = ({ products }) => {
         if (isLoggedIn) {
             if (isProductInWishlist) {
                 // Remove from wishlist in the backend
-                destroy(route("wishlist.destroy", product_id), {
-                    data: { product_id },
+                router.delete(route("wishlist.destroy", product_id), {
                     preserveScroll: true,
                     only: ["success", "message"],
                     onSuccess: (page) => {
@@ -80,8 +79,7 @@ const MainProductList: React.FC<MainProductListProps> = ({ products }) => {
                 // Add to wishlist in the backend
                 console.log({ data });
 
-                post(route("wishlist.store", product_id), {
-                    data: { product_id },
+                router.post(route("wishlist.store"), { product_id }, {
                     preserveScroll: true,
                     only: ["success", "message"],
                     onSuccess: (page) => {
@@ -181,6 +179,16 @@ const MainProductList: React.FC<MainProductListProps> = ({ products }) => {
                             <h3 className="text-xl font-bold mb-2 px-4">
                                 {product.name}
                             </h3>
+                            {(product.weight_grams || product.purity) && (
+                                <p className="text-sm text-gray-500 mb-1 px-4">
+                                    {[
+                                        product.weight_grams ? `${Number(product.weight_grams)} g` : null,
+                                        product.purity ? `${product.purity} fine` : null,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                </p>
+                            )}
                             <div className="flex items-center mb-2 px-4">
                                 <span className="text-lg text-gray-700">
                                     {currencyFormat(product.price)}

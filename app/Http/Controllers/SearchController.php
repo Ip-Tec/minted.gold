@@ -4,24 +4,31 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class SearchController extends Controller
 {
     public function search(Request $request)
     {
-        // Validate the search query
-        $request->validate([
-            'query' => 'required|string|min:2',
+        $validated = $request->validate([
+            'query' => 'nullable|string|max:100',
         ]);
 
-        $query = $request->input('query');
+        $query = trim($validated['query'] ?? '');
 
-        // Search in the Product model (you can add more models if needed)
-        $products = Product::where('name', 'LIKE', "%{$query}%")
-            ->orWhere('description', 'LIKE', "%{$query}%")
-            ->get();
+        $products = Product::query()
+            ->when(mb_strlen($query) >= 2, function ($q) use ($query) {
+                // Escape LIKE wildcards so a search for "%" doesn't match everything.
+                $like = '%' . addcslashes($query, '%_\\') . '%';
+                $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('description', 'like', $like));
+            }, fn ($q) => $q->whereRaw('1 = 0'))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
 
-        // Return the results as JSON (or Inertia response, depending on your setup)
-        return back()->with(['products' => $products]);
+        return Inertia::render('Search', [
+            'products' => $products,
+            'query' => $query,
+        ]);
     }
 }

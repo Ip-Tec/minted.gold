@@ -113,9 +113,9 @@ const ReviewManagement: React.FC<ReviewManagementProps> = ({
                                         : "opacity-100"
                                 }
                             >
-                                <td className="border p-2">{review.user_id}</td>
+                                <td className="border p-2">{(review as any).user?.name ?? review.user_id}</td>
                                 <td className="border p-2">
-                                    {review.product_id}
+                                    {(review as any).product?.name ?? review.product_id}
                                 </td>
                                 <td className="border p-2">{review.rating}</td>
                                 <td className="border p-2">{review.comment}</td>

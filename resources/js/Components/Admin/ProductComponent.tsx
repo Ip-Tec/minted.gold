@@ -138,7 +138,7 @@ const ProductComponent: React.FC<ProductsProp> = ({ product }) => {
                                     )?.name
                                 }
                             </td>
-                            <td className="border-b p-2">${product.price}</td>
+                            <td className="border-b p-2">{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(Number(product.price))}</td>
                             <td className="border-b p-2 flex space-x-2">
                                 <button
                                     onClick={() => openEditModal(product)}

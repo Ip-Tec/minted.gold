@@ -1,3 +1,4 @@
+import { router } from "@inertiajs/react";
 import React, { useState } from "react";
 import { Bar } from "react-chartjs-2";
 import { OrderProp } from "@/types/types";
@@ -10,10 +11,19 @@ const Order: React.FC<Props> = ({ orders }) => {
     const [orderList, setOrderList] = useState<OrderProp[]>(orders || []);
 
     const handleStatusChange = (id: number, status: string) => {
-        setOrderList(
-            orderList.map((order) =>
-                order.id === id ? { ...order, status } : order
-            )
+        router.patch(
+            route("admin.orders.status", id),
+            { status },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () =>
+                    setOrderList((list) =>
+                        list.map((order) =>
+                            order.id === id ? { ...order, status } : order
+                        )
+                    ),
+            }
         );
     };
 
@@ -77,10 +87,10 @@ const Order: React.FC<Props> = ({ orders }) => {
                                     className="flex justify-between items-center border-b py-2"
                                 >
                                     <div>
-                                        <p>{order.user.name}</p>{" "}
+                                        <p>{order.user?.name}</p>{" "}
                                         {/* Display user name */}
                                         <p>
-                                            Product: {order.product.name}
+                                            Product: {order.product?.name ?? "(removed)"}
                                         </p>{" "}
                                         {/* Display product name */}
                                         <p className="text-sm text-gray-500">

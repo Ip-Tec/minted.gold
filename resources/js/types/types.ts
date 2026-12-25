@@ -12,6 +12,9 @@ export interface Product {
     slang_price: number;
     category_id?: number | string;
     features?: [] | string;
+    weight_grams?: number | null;
+    purity?: string | null;
+    refiner?: string | null;
 }
 
 export interface Category {

@@ -2,94 +2,67 @@
 
 use App\Http\Controllers\Admin\AdminCategoryController;
 use App\Http\Controllers\Admin\AdminReviewController;
-use App\Http\Controllers\Admin\ProductController;
-use App\Http\Controllers\Admin\OrderController;
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\CategoryController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\Dashboard;
-use Illuminate\Foundation\Application;
+use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Middleware\InjectCategories;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Http\Middleware\InjectCategories;
 
+/*
+|--------------------------------------------------------------------------
+| Admin routes
+|--------------------------------------------------------------------------
+| Every route here needs a signed-in, verified user with is_admin = true.
+| Promote a user with: php artisan app:make-admin someone@example.com
+*/
 
+Route::prefix('admin-state')
+    ->middleware(['auth', 'verified', 'admin', InjectCategories::class])
+    ->group(function () {
+        Route::get('/', [Dashboard::class, 'index'])->name('admin.home');
+        Route::get('/dashboard', [Dashboard::class, 'index'])->name('admin.dashboard');
 
-Route::middleware([
-    InjectCategories::class,
-    // other middleware...
-])->group(function () {
-
-    Route::prefix('admin-state')->group(function () {
-        Route::get('/', [Dashboard::class, 'index'])->middleware(['auth', 'verified'])->name('admin.dashboard');
-
+        // Orders
         Route::get('/orders', [OrderController::class, 'index'])->name('admin.orders');
+        Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('admin.orders.status');
 
+        // Products
         Route::get('/product', [ProductController::class, 'index'])->name('admin.products');
+        Route::get('/products', [ProductController::class, 'index'])->name('admin.products.index');
+        Route::post('/products', [ProductController::class, 'store'])->name('admin.products.store');
+        Route::get('/products/{product}', [ProductController::class, 'show'])->name('admin.products.show');
+        // The product form sends files, so updates come in as POST (multipart).
+        Route::match(['post', 'put', 'patch'], '/products/{product}/update', [ProductController::class, 'update'])->name('admin.products.update');
+        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('admin.products.destroy');
 
-        Route::get('/products/{product}', [ProductController::class, 'update'])->name('admin.products.update');
+        // Categories
+        Route::get('/_categories', [AdminCategoryController::class, 'index'])->name('admin.categories.index');
+        Route::get('/categories', [AdminCategoryController::class, 'index'])->name('admin.categories');
+        Route::post('/_categories', [AdminCategoryController::class, 'store'])->name('admin.categories.store');
+        Route::match(['post', 'put', 'patch'], '/_categories/{category}', [AdminCategoryController::class, 'update'])->name('admin.categories.update');
+        Route::delete('/_categories/{category}', [AdminCategoryController::class, 'destroy'])->name('admin.categories.destroy');
 
-
-        Route::resource('products', ProductController::class)->names([
-            'index' => 'admin.products.index',
-            'create' => 'admin.products.create',
-            'store' => 'admin.products.store',
-            'show' => 'admin.products.show',
-            'destroy' => 'admin.products.destroy',
-        ]);
-
-        Route::post('/categories/{category}', [AdminCategoryController::class, 'update'])->name('admin.categories.update');
-
-        Route::resource('_categories', AdminCategoryController::class)->names([
-            'index' => 'admin.categories.index',
-            'create' => 'admin.categories.create',
-            'store' => 'admin.categories.store',
-            'show' => 'admin.categories.show',
-            'destroy' => 'admin.categories.destroy',
-        ]);
-
-
+        // Users
         Route::get('/users', [UserController::class, 'index'])->name('admin.users');
+        Route::post('/users/{user}', [UserController::class, 'update'])->name('admin.users.update');
 
-        // Route::get('/_reviews', [AdminReviewController::class, "index"]);
-        Route::post('/review/{review}', [AdminCategoryController::class, 'update'])->name('admin.review.update');
-        Route::apiResource('_reviews', AdminReviewController::class)->names([
-            'index' => 'admin.review.index',
-            'create' => 'admin.review.create',
-            'store' => 'admin.review.store',
-            'show' => 'admin.review.show',
-            'destroy' => 'admin.review.destroy',
-        ]);
+        // Reviews
+        Route::get('/_reviews', [AdminReviewController::class, 'index'])->name('admin.review.index');
+        Route::post('/_reviews', [AdminReviewController::class, 'store'])->name('admin.reviews.store');
+        Route::get('/_reviews/{review}', [AdminReviewController::class, 'show'])->name('admin.review.show');
+        Route::match(['post', 'put', 'patch'], '/_reviews/{review}', [AdminReviewController::class, 'update'])->name('admin.reviews.update');
+        Route::delete('/_reviews/{review}', [AdminReviewController::class, 'destroy'])->name('admin.review.destroy');
 
-
-        //     Route::middleware(['auth', 'admin'])->group(function () {
-        //     Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
-        //     Route::get('/admin/orders', [AdminController::class, 'orders'])->name('admin.orders');
-        //     // Add other routes here...
-        // });
-
-        Route::get('/dashboard', [Dashboard::class, 'index'])->middleware(['auth', 'verified'])->name('admin.dashboard');
-
+        // Settings
         Route::get('/_settings', function () {
-            return Inertia::render('Admin/SettingsPage', [
-                'canLogin' => Route::has('admin.login'),
-                'canRegister' => Route::has('admin.register'),
-            ]);
-        });
+            return Inertia::render('Admin/SettingsPage');
+        })->name('admin.settings');
 
-        Route::middleware('auth')->group(function () {
-            Route::get('/profile', [ProfileController::class, 'edit'])
-                ->name('admin.profile.edit');
-
-            Route::patch('/profile', [ProfileController::class, 'update'])
-                ->name('admin.profile.update');
-
-            Route::delete('/profile', [ProfileController::class, 'destroy'])
-                ->name('admin.profile.destroy');
-        });
-
-        Route::get('/categories', [CategoryController::class, 'index'])
-            ->name('admin.categories.index');
+        // Admin's own profile
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('admin.profile.edit');
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('admin.profile.update');
+        Route::delete('/profile', [ProfileController::class, 'destroy'])->name('admin.profile.destroy');
     });
-});
-require __DIR__ . '/auth.php';

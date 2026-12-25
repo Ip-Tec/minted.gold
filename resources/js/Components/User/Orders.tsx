@@ -1,190 +1,145 @@
 import React, { useState } from "react";
 import { PageProps } from "@/types";
-import { Head, Link } from "@inertiajs/react";
-import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { Link, router, usePage } from "@inertiajs/react";
 
-interface OrdersProps {
+interface OrderItemRow {
     id: number;
-    name: string;
-    user_id: number;
-    status: string;
-    product_name: string;
-    created_at: string;
-    image_url: string; // Added field for the product image URL
+    product_id: number;
+    quantity: number;
+    price: number;
+    product?: {
+        id: number;
+        name: string;
+        slug: string;
+        main_image: string | null;
+    } | null;
 }
 
-export default function Orders({ auth }: PageProps) {
-    // Demo data for orders
-    const orders: OrdersProps[] = [
-        {
-            id: 1,
-            name: "Order 1",
-            user_id: auth.user.id,
-            status: "successful",
-            product_name: "Product A",
-            created_at: "2024-08-01T12:34:56Z",
-            image_url: "https://via.placeholder.com/150", // Placeholder image URL
-        },
-        {
-            id: 2,
-            name: "Order 2",
-            user_id: auth.user.id,
-            status: "ongoing",
-            product_name: "Product B",
-            created_at: "2024-08-02T15:00:00Z",
-            image_url: "https://via.placeholder.com/150",
-        },
-        {
-            id: 3,
-            name: "Order 3",
-            user_id: auth.user.id,
-            status: "canceled",
-            product_name: "Product C",
-            created_at: "2024-08-03T18:22:00Z",
-            image_url: "https://via.placeholder.com/150",
-        },
-        {
-            id: 4,
-            name: "Order 4",
-            user_id: auth.user.id,
-            status: "returned",
-            product_name: "Product D",
-            created_at: "2024-08-04T08:45:00Z",
-            image_url: "https://via.placeholder.com/150",
-        },
-    ];
+interface OrderRow {
+    id: number;
+    status: string;
+    total_amount: number;
+    payment_reference: string | null;
+    paid_at: string | null;
+    created_at: string;
+    items: OrderItemRow[];
+}
 
-    // Filter orders based on status
-    const successfulOrders = orders.filter(
-        (order) => order.status === "successful" || order.status === "ongoing"
-    );
-    const canceledOrders = orders.filter(
-        (order) => order.status === "canceled" || order.status === "returned"
+const ACTIVE_STATUSES = ["Pending", "Ongoing", "Delivered", "Successfully"];
+
+const currencyFormat = (total: number) =>
+    new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(
+        Number(total) || 0
     );
 
-    // State to track active tab
-    const [activeTab, setActiveTab] = useState<"successful" | "canceled">(
-        "successful"
-    );
+export default function Orders(_props: PageProps) {
+    const { props } = usePage<{ orders?: OrderRow[] }>();
+    const orders: OrderRow[] = props.orders ?? [];
+
+    const activeOrders = orders.filter((o) => ACTIVE_STATUSES.includes(o.status));
+    const closedOrders = orders.filter((o) => !ACTIVE_STATUSES.includes(o.status));
+
+    const [activeTab, setActiveTab] = useState<"active" | "closed">("active");
+    const shown = activeTab === "active" ? activeOrders : closedOrders;
+
+    const cancelOrder = (id: number) => {
+        if (!confirm("Cancel this order?")) return;
+        router.patch(route("orders.cancel", id), {}, { preserveScroll: true });
+    };
 
     return (
         <div className="py-12">
             <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
-                {/* Tab Navigation */}
                 <div className="flex space-x-4 mb-6">
                     <button
-                        onClick={() => setActiveTab("successful")}
+                        onClick={() => setActiveTab("active")}
                         className={`py-2 px-4 rounded ${
-                            activeTab === "successful"
+                            activeTab === "active"
                                 ? "bg-orange-500 text-white"
                                 : "bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100"
                         }`}
                     >
-                        Successfully/Ongoing Orders
+                        Current Orders ({activeOrders.length})
                     </button>
                     <button
-                        onClick={() => setActiveTab("canceled")}
+                        onClick={() => setActiveTab("closed")}
                         className={`py-2 px-4 rounded ${
-                            activeTab === "canceled"
+                            activeTab === "closed"
                                 ? "bg-orange-500 text-white"
                                 : "bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100"
                         }`}
                     >
-                        Canceled/Returned Orders
+                        Cancelled/Returned ({closedOrders.length})
                     </button>
                 </div>
 
-                {/* Successfully/Ongoing Orders */}
-                {activeTab === "successful" && (
-                    <div className="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg mb-6">
-                        <div className="p-6 text-gray-900 dark:text-gray-100">
-                            <div className="flex flex-wrap gap-3 w-full">
-                                {canceledOrders.length > 0 ? (
-                                    canceledOrders.map((order) => (
-                                        <div
-                                            key={order.id}
-                                            className="mb-4 p-4 border-b border-gray-200 dark:border-gray-700 flex items-center"
+                <div className="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
+                    <div className="p-6 text-gray-900 dark:text-gray-100">
+                        {shown.length === 0 ? (
+                            <p>No orders here yet.</p>
+                        ) : (
+                            shown.map((order) => (
+                                <div
+                                    key={order.id}
+                                    className="mb-4 p-4 border-b border-gray-200 dark:border-gray-700"
+                                >
+                                    <div className="flex flex-wrap justify-between gap-2 mb-2">
+                                        <p className="font-semibold">Order #{order.id}</p>
+                                        <p>Status: {order.status}</p>
+                                        <p>{new Date(order.created_at).toLocaleDateString()}</p>
+                                        <p className="font-semibold">
+                                            {currencyFormat(order.total_amount)}
+                                        </p>
+                                    </div>
+                                    <ul>
+                                        {order.items.map((item) => (
+                                            <li key={item.id} className="flex items-center gap-4 py-2">
+                                                {item.product?.main_image && (
+                                                    <img
+                                                        src={item.product.main_image}
+                                                        alt={item.product?.name ?? "Product"}
+                                                        className="w-16 h-16 object-cover rounded-lg"
+                                                    />
+                                                )}
+                                                <div className="flex-grow">
+                                                    {item.product ? (
+                                                        <Link
+                                                            href={route("show.product", item.product.slug)}
+                                                            className="hover:underline"
+                                                        >
+                                                            {item.product.name}
+                                                        </Link>
+                                                    ) : (
+                                                        <span>Product no longer available</span>
+                                                    )}
+                                                    <p className="text-sm text-gray-500">
+                                                        {item.quantity} x {currencyFormat(item.price)}
+                                                    </p>
+                                                </div>
+                                                {item.product && order.paid_at && (
+                                                    <Link
+                                                        href={`${route("show.product", item.product.slug)}#reviews`}
+                                                        className="px-4 py-1 rounded-md bg-orange-600 text-slate-100 text-sm"
+                                                    >
+                                                        Review
+                                                    </Link>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    {order.status === "Pending" && !order.paid_at && (
+                                        <button
+                                            onClick={() => cancelOrder(order.id)}
+                                            className="mt-2 text-sm text-red-600 hover:underline"
                                         >
-                                            <img
-                                                src={order.image_url}
-                                                alt={order.product_name}
-                                                className="w-24 h-24 object-cover rounded-lg mr-4"
-                                            />
-                                            <div>
-                                                <p>Order ID: {order.id}</p>
-                                                <p>
-                                                    Product:{" "}
-                                                    {order.product_name}
-                                                </p>
-                                                <p>Status: {order.status}</p>
-                                                <p>
-                                                    Date:{" "}
-                                                    {new Date(
-                                                        order.created_at
-                                                    ).toLocaleDateString()}
-                                                </p>
-                                                <Link
-                                                    href="/review"
-                                                    preserveState
-                                                    preserveScroll
-                                                    method="get"
-                                                    as="button"
-                                                    className="my-2 px-8 py-2 rounded-md bg-orange-600 text-slate-200"
-                                                >
-                                                    Review
-                                                </Link>
-                                            </div>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <p>
-                                        No successful or ongoing orders found.
-                                    </p>
-                                )}
-                            </div>
-                        </div>
+                                            Cancel unpaid order
+                                        </button>
+                                    )}
+                                </div>
+                            ))
+                        )}
                     </div>
-                )}
-
-                {/* Canceled/Returned Orders */}
-                {activeTab === "canceled" && (
-                    <div className="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                        <div className="p-6 text-gray-900 dark:text-gray-100">
-                            <div className="flex flex-wrap gap-3 w-full">
-                                {canceledOrders.length > 0 ? (
-                                    canceledOrders.map((order) => (
-                                        <div
-                                            key={order.id}
-                                            className="mb-4 p-4 border-b border-gray-200 dark:border-gray-700 flex items-center"
-                                        >
-                                            <img
-                                                src={order.image_url}
-                                                alt={order.product_name}
-                                                className="w-24 h-24 object-cover rounded-lg mr-4"
-                                            />
-                                            <div>
-                                                <p>Order ID: {order.id}</p>
-                                                <p>
-                                                    Product:{" "}
-                                                    {order.product_name}
-                                                </p>
-                                                <p>Status: {order.status}</p>
-                                                <p>
-                                                    Date:{" "}
-                                                    {new Date(
-                                                        order.created_at
-                                                    ).toLocaleDateString()}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <p>No canceled or returned orders found.</p>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                )}
+                </div>
             </div>
         </div>
     );

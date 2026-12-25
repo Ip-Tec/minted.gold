@@ -28,11 +28,12 @@ class NewsletterController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email|unique:newsletters,email',
+        $validated = $request->validate([
+            'email' => 'required|email|max:191',
         ]);
 
-        Newsletter::create($request->only('email'));
+        // Subscribing twice is not an error.
+        Newsletter::firstOrCreate(['email' => strtolower($validated['email'])]);
 
         return redirect()->back()->with('success', 'You have successfully subscribed to our newsletter.');
     }

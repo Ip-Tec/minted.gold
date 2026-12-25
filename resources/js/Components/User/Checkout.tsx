@@ -1,8 +1,7 @@
 import { CartItem, Product } from "@/types/types";
-import { useForm } from "@inertiajs/react";
+import { router, usePage } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 import { useCart } from "@/Context/CartContext";
-// import { PaystackButton } from "react-paystack";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrashAlt } from "@fortawesome/free-solid-svg-icons";
 
@@ -21,15 +20,9 @@ const Checkout: React.FC<CheckoutProps> = ({
     totalPrice,
     CartItems,
 }) => {
-    const {
-        data,
-        put,
-        post,
-        get,
-        delete: destroy,
-        reset,
-        processing,
-    } = useForm({ quantity: 1 });
+    const { props } = usePage<{ errors?: Record<string, string> }>();
+    const pageErrors = props.errors ?? {};
+    const [processing, setProcessing] = useState(false);
 
     const {
         cartItems,
@@ -48,49 +41,32 @@ const Checkout: React.FC<CheckoutProps> = ({
         }
     }, [CartItems, totalPrice, setCartItems]);
 
-    if (cartItems.length === 0 && !loading) {
-        console.log(cartItems.length);
-
-        return (
-            <div className="flex justify-center items-center h-screen">
-                <p className="text-lg text-gray-500">Loading cart...</p>
-            </div>
+    // Creates the order on the server (prices come from the database) and
+    // sends the shopper to Paystack's payment page.
+    const makePayment = () => {
+        setProcessing(true);
+        router.post(
+            route("checkout.start"),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setProcessing(false),
+            }
         );
-    }
-
-    const makePayment = async () => {
-        await post(route("makePayment"), {
-            data,
-            preserveScroll: true,
-            only: ["CartItems", "totalPrice", "wishlist"],
-            onSuccess: (page) => {
-                setCartItems(page.props.CartItems as CartItem[]);
-                // Total price is now handled by the context, so no need to update it manually
-            },
-            onError: (errors) => {
-                console.error(errors);
-            },
-            onFinish: () => reset(),
-        });
     };
 
     const updateQuantity = (id: number, quantity: number) => {
-        const newQuantity = Math.max(1, quantity);
-        data.quantity = newQuantity;
-
-        put(route("cart.updateQuantity", { id }), {
-            data: { quantity: newQuantity },
-            preserveScroll: true,
-            only: ["CartItems", "totalPrice"],
-            onSuccess: (page) => {
-                setCartItems(page.props.CartItems as CartItem[]);
-                // Total price is now handled by the context, so no need to update it manually
-            },
-            onError: (errors) => {
-                console.error(errors);
-            },
-            onFinish: () => reset(),
-        });
+        router.put(
+            route("cart.updateQuantity", { id }),
+            { quantity: Math.max(1, quantity) },
+            {
+                preserveScroll: true,
+                only: ["CartItems", "totalPrice"],
+                onSuccess: (page) => {
+                    setCartItems(page.props.CartItems as CartItem[]);
+                },
+            }
+        );
     };
 
     const currencyFormat = (total: number) => {
@@ -150,26 +126,23 @@ const Checkout: React.FC<CheckoutProps> = ({
                     </ul>
                 )}
                 <div className="container m-auto">
+                    {(pageErrors.payment || pageErrors.cart) && (
+                        <p className="mt-4 p-3 rounded bg-red-100 text-red-700">
+                            {pageErrors.payment || pageErrors.cart}
+                        </p>
+                    )}
                     <div className="flex justify-between items-center mt-4">
                         <h3 className="text-xl font-bold">Total:</h3>
                         <span className="text-xl font-bold">{totalPrice}</span>
                     </div>
                     <div className="w-full flex justify-around items-center">
-                        {/* <PaystackButton
-                            publicKey="pk_test_a8604c76e4fbca7414a3efc98f220481883e5e62"
-                            {...paystackConfig}
-                            onSuccess={onSuccess}
-                            onClose={onClose}
-                            className="bg-orange-500 text-white py-3 px-8 w-1/3 justify-items-star lex rounded-lg mt-4 hover:bg-orange-600"
-                        >
-                            Pay with PayStack
-                        </PaystackButton> */}
 
                         <button
                             onClick={makePayment}
-                            className="bg-orange-500 text-white py-3 px-8 w-1/3 justify-items-star lex rounded-lg mt-4 hover:bg-orange-600"
+                            disabled={processing || cartItems.length === 0}
+                            className="bg-orange-500 text-white py-3 px-8 w-full md:w-1/3 rounded-lg mt-4 hover:bg-orange-600 disabled:opacity-50"
                         >
-                            Pay with Others
+                            {processing ? "Redirecting to Paystack..." : "Pay with Paystack"}
                         </button>
                     </div>
                 </div>

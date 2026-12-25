@@ -3,16 +3,27 @@
 namespace Database\Seeders;
 
 use App\Models\Order;
+use App\Models\Product;
 use Illuminate\Database\Seeder;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 
 class OrderSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        Order::factory(10)->create();
+        $products = Product::inRandomOrder()->limit(10)->get();
+
+        Order::factory(10)->create()->each(function (Order $order) use ($products) {
+            $total = 0;
+            foreach ($products->random(min(3, $products->count())) as $product) {
+                $qty = rand(1, 3);
+                $order->items()->create([
+                    'product_id' => $product->id,
+                    'quantity' => $qty,
+                    'price' => $product->price,
+                ]);
+                $total += $qty * $product->price;
+            }
+            $order->update(['total_amount' => $total]);
+        });
     }
 }

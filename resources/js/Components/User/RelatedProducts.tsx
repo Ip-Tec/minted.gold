@@ -7,6 +7,7 @@ interface Product {
     id: number;
     name: string;
     price: number;
+    slug: string;
     main_image: string;
 }
 
@@ -28,7 +29,7 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
                 {products.map((product) => (
                     <Link
                         key={product.id}
-                        href={`/view/${product.id}`}
+                        href={`/view/${product.slug}`}
                         className="bg-gray-100 rounded-lg shadow-sm relative overflow-hidden"
                     >
                         <img

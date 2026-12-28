@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'paystack' => [
+        // Secret key from the Paystack dashboard (Settings > API Keys & Webhooks).
+        // Keep it in .env only; never commit it.
+        'secret_key' => env('PAYSTACK_SECRET_KEY', env('PayStack_Secret_Key')),
+        'public_key' => env('PAYSTACK_PUBLIC_KEY'),
+        'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
+        'currency' => env('PAYSTACK_CURRENCY', 'NGN'),
+    ],
+
 ];

@@ -20,6 +20,6 @@ class Category extends Model
 
     public function admin()
     {
-        return $this->belongsTo(Admin::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

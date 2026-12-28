@@ -1,58 +1,40 @@
 import React from "react";
 
-const categories = [
+const reasons = [
     {
         id: 1,
-        name: "Smart Accessories",
-        image: "/image/Screenshot.png",
-        col: 2,
-        row: 1,
+        title: "Weight and purity listed",
+        text: "Every bar shows its weight in grams and its fineness, so you know exactly what you are paying for.",
     },
     {
         id: 2,
-        name: "Power Solutions",
-        image: "/image/Screenshot.png",
-        col: 2,
-        row: 1,
+        title: "Prices in naira",
+        text: "No conversions to work out. The price you see is the price you pay at checkout.",
     },
     {
         id: 3,
-        name: "Personal Care",
-        image: "/image/Screenshot.png",
-        col: 1,
-        row: 2,
+        title: "Secure payment",
+        text: "Pay with Paystack by card, bank transfer or USSD. We never see your card details.",
     },
     {
         id: 4,
-        name: "Home Appliances",
-        image: "/image/Screenshot.png",
-        col: 2,
-        row: 1,
+        title: "Delivered to your door",
+        text: "Add your delivery address at checkout and follow every order from your account.",
     },
-    // Add more categories as needed
 ];
 
 const WhyBuyFromUs: React.FC = () => {
     return (
         <div className="p-4 rounded-lg mb-6">
-            <h2 className="text-2xl font-bold mb-4">
-            WHY BUY FROM US
-            </h2>
+            <h2 className="text-2xl font-bold mb-4">WHY BUY FROM US</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {categories.map((category) => (
+                {reasons.map((reason) => (
                     <div
-                        key={category.id}
-                        className={`relative rounded-lg overflow-hidden bg-cover bg-center h-52 col-span-1 row-span-1 sm:col-span-${category.col} sm:row-span-${category.row}`}
-                        style={{ backgroundImage: `url(${category.image})` }}
+                        key={reason.id}
+                        className="rounded-lg p-6 bg-gradient-to-br from-yellow-700 via-yellow-900 to-black text-white shadow"
                     >
-                        <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
-                            <a
-                                href="#"
-                                className="text-white text-xl font-bold bg-black bg-opacity-50 py-3 px-6 rounded-full hover:bg-opacity-70"
-                            >
-                                {category.name}
-                            </a>
-                        </div>
+                        <h3 className="text-xl font-bold mb-2">{reason.title}</h3>
+                        <p className="text-yellow-50">{reason.text}</p>
                     </div>
                 ))}
             </div>

@@ -12,6 +12,9 @@ interface ProductDetailsProps {
     description: string;
     features?: string[];
     rating: number;
+    weight_grams?: number | null;
+    purity?: string | null;
+    refiner?: string | null;
 }
 
 const currencyFormat = (total: number) => {
@@ -28,17 +31,10 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
     description,
     features,
     rating,
+    weight_grams,
+    purity,
+    refiner,
 }) => {
-    console.log({
-        slug,
-        name,
-        price,
-        slang_price,
-        description,
-        features,
-        rating,
-    });
-
     return (
         <div>
             <h1 className="text-2xl font-bold">{name}</h1>
@@ -53,10 +49,32 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
                     </span>
                 </div>
             </div>
+            {(weight_grams || purity || refiner) && (
+                <dl className="grid grid-cols-2 md:grid-cols-3 gap-2 my-3 text-sm">
+                    {weight_grams ? (
+                        <div className="p-2 rounded bg-yellow-50 dark:bg-gray-800">
+                            <dt className="text-gray-500">Weight</dt>
+                            <dd className="font-semibold">{Number(weight_grams)} g</dd>
+                        </div>
+                    ) : null}
+                    {purity ? (
+                        <div className="p-2 rounded bg-yellow-50 dark:bg-gray-800">
+                            <dt className="text-gray-500">Purity</dt>
+                            <dd className="font-semibold">{purity}</dd>
+                        </div>
+                    ) : null}
+                    {refiner ? (
+                        <div className="p-2 rounded bg-yellow-50 dark:bg-gray-800">
+                            <dt className="text-gray-500">Refiner</dt>
+                            <dd className="font-semibold">{refiner}</dd>
+                        </div>
+                    ) : null}
+                </dl>
+            )}
             <p className="text-yellow-500">
                 <ProductRating rating={rating} />
             </p>
-            {features && (
+            {features && features.length > 0 && (
                 <ul className="list-disc list-inside">
                     {features.map((feature, index) => (
                         <li key={index}>{feature}</li>

@@ -12,9 +12,8 @@ class UserController extends Controller
 {
     public function showSettings()
     {
-        return view('user.settings', [
-            'user' => Auth::user(),
-        ]);
+        // Settings live in the dashboard's "Account details" tab.
+        return redirect('/dashboard?q=account');
     }
 
     /**
@@ -31,7 +30,7 @@ class UserController extends Controller
         $request->validate([
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048', // Avatar validation
             'phone_number' => 'nullable|string|max:15',
-            'gender' => 'nullable|string|max:8',
+            'gender' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:100',
             'state' => 'nullable|string|max:100',
@@ -44,19 +43,18 @@ class UserController extends Controller
         if ($request->hasFile('avatar')) {
             // Sanitize the email to create a valid file name
             $sanitizedEmail = preg_replace('/[^a-zA-Z0-9-_\.]/', '_', $user->email);
-            $extension = $request->file('avatar')->getClientOriginalExtension();
+            $extension = $request->file('avatar')->guessExtension() ?: 'jpg';
             $avatarName = "{$sanitizedEmail}.{$extension}";
 
             // Delete the old avatar if it exists
             if ($user->avatar) {
-                Storage::disk('public')->delete($sanitizedEmail);
+                Storage::disk('public')->delete($user->avatar);
             }
 
             // Store the avatar with the sanitized email as the file name
             $avatarPath = $request->file('avatar')->storeAs('avatars', $avatarName, 'public');
             $user->avatar = $avatarPath;
 
-            \Illuminate\Support\Facades\Log::info('Avatar uploaded: ' . $avatarPath); // Log the uploaded path
         }
 
         // Update the user's information if the request contains any of the following fields
@@ -70,7 +68,7 @@ class UserController extends Controller
             }
         }
 
-        $saveState = $user->update();
+        $saveState = $user->save();
 
         if ($saveState) {
             // Return a successful response with the updated avatar

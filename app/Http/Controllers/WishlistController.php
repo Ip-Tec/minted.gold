@@ -28,7 +28,8 @@ class WishlistController extends Controller
             'product_id' => 'required|exists:products,id',
         ]);
 
-        Wishlist::create([
+        // Adding something that's already on the list is not an error.
+        Wishlist::firstOrCreate([
             'user_id' => Auth::id(),
             'product_id' => $request->product_id,
         ]);
@@ -38,7 +39,11 @@ class WishlistController extends Controller
 
     public function destroy($id)
     {
-        $wishlist = Wishlist::where('user_id', Auth::id())->findOrFail($id);
+        // The storefront sends the product id; accept the wishlist row id too.
+        $wishlist = Wishlist::where('user_id', Auth::id())
+            ->where(fn ($q) => $q->where('product_id', $id)->orWhere('id', $id))
+            ->orderByRaw('CASE WHEN product_id = ? THEN 0 ELSE 1 END', [$id])
+            ->firstOrFail();
         $wishlist->delete();
 
         return back()->with(['success' => true, 'message' => 'Product removed from wishlist.']);

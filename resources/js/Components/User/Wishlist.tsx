@@ -1,44 +1,38 @@
-import React, { useEffect, useState } from "react";
-import { WishListProps } from "@/types/types";
-import { Link, useForm, usePage } from "@inertiajs/react";
+import React, { useState } from "react";
+import { Link, router, usePage } from "@inertiajs/react";
+
+interface WishlistRow {
+    id: number;
+    product_id: number;
+    product: {
+        id: number;
+        name: string;
+        slug: string;
+        price: number;
+        main_image: string | null;
+    } | null;
+}
+
+const currencyFormat = (total: number) =>
+    new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(
+        Number(total) || 0
+    );
 
 function Wishlist() {
-    const { get, post, delete: destroy } = useForm();
-    const { props } = usePage<{ auth: { user: any } }>();
-    const [wishlistItems, setWishlistItems] = useState<WishListProps[]>([]);
+    // The dashboard page sends the wishlist with the page.
+    const { props } = usePage<{ wishlists?: WishlistRow[] }>();
+    const [wishlistItems, setWishlistItems] = useState<WishlistRow[]>(
+        (props.wishlists ?? []).filter((item) => item.product)
+    );
 
-    // Fetch wishlist items when the component mounts
-    useEffect(() => {
-        get("/wishlist", {
+    const removeFromWishlist = (productId: number) => {
+        router.delete(route("wishlist.destroy", productId), {
             preserveScroll: true,
-            only: ["wishlists"],
-            onSuccess: (page) => {
-                console.log({ page });
-
-                const wishlists = page.props.wishlists as WishListProps[];
-                setWishlistItems(wishlists);
-            },
-        });
-    }, []); // Empty dependency array ensures this runs only once on mount
-
-    // Function to remove an item from the wishlist
-    const removeFromWishlist = (itemId: number) => {
-        destroy(route("wishlist.destroy", itemId), {
+            preserveState: true,
             onSuccess: () => {
-                setWishlistItems((prevItems) =>
-                    prevItems.filter((item) => item.product_id !== itemId)
+                setWishlistItems((prev) =>
+                    prev.filter((item) => item.product_id !== productId)
                 );
-            },
-        });
-    };
-
-    // Function to add an item to the wishlist
-    const addToWishlist = (productId: number) => {
-        post(route("wishlist.store"), {
-            data: { product_id: productId },
-            onSuccess: (page) => {
-                const wishlists = page.props.wishlists as WishListProps[];
-                setWishlistItems(wishlists);
             },
         });
     };
@@ -55,32 +49,34 @@ function Wishlist() {
                             key={item.product_id}
                             className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4"
                         >
-                            <img
-                                src={item.products.images}
-                                alt={item.products.name}
-                                className="w-full h-48 object-cover rounded-md"
-                            />
+                            {item.product?.main_image && (
+                                <img
+                                    src={item.product.main_image}
+                                    alt={item.product.name}
+                                    className="w-full h-48 object-cover rounded-md"
+                                />
+                            )}
                             <h3 className="mt-4 text-lg font-semibold text-gray-800 dark:text-gray-200">
-                                {item.products.name}
+                                {item.product?.name}
                             </h3>
                             <p className="text-gray-600 dark:text-gray-400">
-                                ${item.products.price}
+                                {currencyFormat(item.product?.price ?? 0)}
                             </p>
                             <div className="mt-4 flex justify-between items-center">
                                 <button
                                     className="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-md"
-                                    onClick={() =>
-                                        removeFromWishlist(item.product_id)
-                                    }
+                                    onClick={() => removeFromWishlist(item.product_id)}
                                 >
                                     Remove
                                 </button>
-                                <Link
-                                    href="/cart"
-                                    className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-md"
-                                >
-                                    Add to Cart
-                                </Link>
+                                {item.product && (
+                                    <Link
+                                        href={route("show.product", item.product.slug)}
+                                        className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-md"
+                                    >
+                                        View product
+                                    </Link>
+                                )}
                             </div>
                         </div>
                     ))}
@@ -91,7 +87,7 @@ function Wishlist() {
                         Your wishlist is empty.
                     </p>
                     <Link
-                        href="/products"
+                        href="/"
                         className="mt-6 inline-block bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-md"
                     >
                         Continue Shopping
